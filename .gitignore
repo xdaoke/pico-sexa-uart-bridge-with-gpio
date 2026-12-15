@@ -1,2 +1,33 @@
 .vscode
 build
+
+# 编译产物（实际目录是 build-pico / build-pico2）
+build*/
+*.uf2
+*.elf
+*.bin
+*.hex
+*.map
+*.o
+*.d
+
+# 依赖与缓存
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# 本地编辑器 / WorkBuddy 内部数据
+.workbuddy/
+*.sublime-project
+*.sublime-workspace
+
+# 含敏感信息（sftp 明文密码），绝不提交
+sftp-config.json
+sftp-config-alt*.json
+
+# 临时测试脚本
+.mock*
+.verify*
+.variant*
+.door_monitor.bak*

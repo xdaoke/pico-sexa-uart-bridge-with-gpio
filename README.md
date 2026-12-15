@@ -1,50 +1,177 @@
-Raspberry Pi Pico USB-UART and I2C Bridge
-=================================
-This project converts the Raspberry Pi Pico/Pico 2 (or any RP2040/RP2350/RP2354) into a USB to 6 UART and I2C board with activity LEDs.
+Raspberry Pi Pico USB 转串口桥（7 路 CDC）
+==========================================
 
-Supporting hardware, the "PicoUART6" is available on [Lectronz](https://lectronz.com/products/picouart6) and [ThePiHut](https://thepihut.com/products/picouart6).
+> **本项目是 [8086net/pico-sexa-uart-bridge](https://github.com/8086net/pico-sexa-uart-bridge) 的 fork**，在其基础上重排引脚、移除 LED 与 I2C，新增 GPIO 命令口、双核看门狗与门磁监控。完整来源见文末「历史与上游关联」。
 
-The 6 USB UART are compatible with the builtin USB CDC class drivers in Linux, macOS, and >= Windows 10.
+本固件把 Raspberry Pi Pico / Pico 2（或任意 RP2040 / RP2350 / RP2354 板卡）
+变成一个 **USB 转 6 路 UART + 1 路 GPIO 控制命令口** 的桥接器。
 
-The I2C interface requires an i2c-tiny-usb driver. On Linux copy the "90-PicoUART6.rules" file into "/etc/udev/rules.d/", run "sudo udevadm control --reload" and then unplug/replug the Pico. Running "i2cdetect -l" will then show the i2c-tiny-usb bus you need to use in your application.
+- 6 路 UART 对应 6 个 USB CDC 虚拟串口，兼容 Linux、macOS、Windows 10+ 内置的
+  CDC 驱动，插入后自动枚举为 `/dev/ttyACM*`。
+- 第 7 个 CDC 是 GPIO 命令口：上位机通过文本指令控制 Pico 的 GPIO 电平、
+  上下拉和电平变化监控。
+- 本版本已 **移除 I2C（i2c-tiny-usb）功能**，不再需要内核驱动和 udev new_id 规则。
+- 本版本已 **移除所有 LED**（UART 活动灯、I2C 灯、电源灯），释放出的引脚可作 GPIO 使用。
 
-History
+配套硬件 "PicoUART6" 可在 [Lectronz](https://lectronz.com/products/picouart6)
+和 [ThePiHut](https://thepihut.com/products/picouart6) 购买。
+
+编译与烧录
 ----------
+需要 pico-sdk 子模块和 ARM 交叉编译工具链。在项目目录执行：
 
-This expands [JoeSc's](https://github.com/JoeSc/pico-sexa-uart-bridge) project to add activity LED for each UART which itself expands [Noltari's](https://github.com/Noltari/pico-uart-bridge) project to add 4 additional UARTs using the pico PIOs. And expands on [harrywalsh's](https://github.com/harrywalsh/pico-hw_and_pio-uart-gridge) project to provide better SEO and remove some data loss when using all 6 UARTs concurrently.
+```bash
+git submodule update --init --recursive
+./build.sh
+```
 
-It then has [Nicolai-Electronics's](https://github.com/Nicolai-Electronics/rp2040-i2c-interface) project for i2c-tiny-usb support merged in.
+`build.sh` 会分别生成 Pico（RP2040）和 Pico 2（RP2350）两个版本的 UF2：
+`build-pico/uart_i2c_bridge.uf2` 和 `build-pico2/uart_i2c_bridge.uf2`。
+按住 BOOTSEL 键上电进入 USB 大容量存储模式，把 UF2 拷入即可。
 
-Disclaimer
-----------
+引脚分配
+--------
+引脚号可在 `uart-i2c-bridge.c` 的 `UART_ID[]` 中修改。下表括号内为 Pico 排针
+的物理脚号，其余为 GPIO 编号。
 
-This software is provided without warranty, according to the MIT License, and should therefore not be used where it may endanger life, financial stakes, or cause discomfort and inconvenience to others.
+| UART | GPIO TX | GPIO RX | 排针脚号(TX/RX) | 实现方式   |
+|:----:|:-------:|:-------:|:---------------:|:----------:|
+| 0    | GPIO0   | GPIO1   | 1 / 2           | 硬件 uart0 |
+| 1    | GPIO2   | GPIO3   | 4 / 5           | PIO sm0    |
+| 2    | GPIO4   | GPIO5   | 6 / 7           | 硬件 uart1 |
+| 3    | GPIO6   | GPIO7   | 9 / 10          | PIO sm1    |
+| 4    | GPIO8   | GPIO9   | 11 / 12         | PIO sm2    |
+| 5    | GPIO10  | GPIO11  | 14 / 15         | PIO sm3    |
 
-Raspberry Pi Pico Pinout
-------------------------
-The pinout can easily be modified in uart-i2c-bridge.c but below is the default
+6 路 UART 连续占用 GPIO 0~11，接线整齐。可被命令口控制的空闲 GPIO：
+**12、13、14、15、16、17、18、19、20、21、22、26、27、28**。
+（GPIO 23~25 在标准 Pico 上未引出；GPIO 26、27 原为 I2C 引脚，本版本移除 I2C 后已释放。）
+UART 占用的引脚会被命令解析器拒绝，以防误改串口配置。
 
-| Raspberry Pi Pico GPIO | Function |
-|:----------------------:|:--------:|
-| GPIO0 (Pin 1)          | UART0 TX |
-| GPIO1 (Pin 2)          | UART0 RX |
-| GPIO2 (Pin 4)          | UART0 Activity LED |
-| GPIO4 (Pin 6)          | UART1 TX |
-| GPIO5 (Pin 7)          | UART1 RX |
-| GPIO3 (Pin 5)          | UART1 Activity LED |
-| GPIO8 (Pin 11)         | UART2 TX |
-| GPIO9 (Pin 12)         | UART2 RX |
-| GPIO6 (Pin 9)          | UART2 Activity LED |
-| GPIO12 (Pin 16)        | UART3 TX |
-| GPIO13 (Pin 17)        | UART3 RX |
-| GPIO7 (Pin 10)         | UART3 Activity LED |
-| GPIO16 (Pin 21)        | UART4 TX |
-| GPIO17 (Pin 22)        | UART4 RX |
-| GPIO10 (Pin 14)        | UART4 Activity LED |
-| GPIO20 (Pin 26)        | UART5 TX |
-| GPIO21 (Pin 27)        | UART5 RX |
-| GPIO11 (Pin 15)        | UART5 Activity LED |
-| GPIO26 (Pin 31)        | I2C SDA |
-| GPIO27 (Pin 32)        | I2C SCL |
-| GPIO14 (Pin 19)        | I2C Activity LED |
-| GPIO15 (Pin 20)        | Power LED |
+GPIO 命令口
+-----------
+第 7 个 CDC 专用作 GPIO 控制。在 Ubuntu 上它表现为某个 `/dev/ttyACM*` 设备；
+装了 udev 规则后固定为 `/dev/pico_gpio`（见下文"udev 规则"）。若未装规则，可用
+`gpio_ctl.py --find` 自动识别：向每个口发 `PING`，回 `PONG` 的即为命令口。
+以任意波特率、8N1 打开，发送以换行符（CR 或 LF）结尾的 ASCII 命令：
+
+| 命令                 | 说明                                    |
+|:---------------------|:----------------------------------------|
+| `PING`               | 返回 `PONG`，用于识别命令口             |
+| `HELP`               | 列出所有命令                            |
+| `INIT <pin> <dir>`   | 初始化方向：dir 0=输入，1=输出          |
+| `SET <pin>`          | 配置为输出并置高                        |
+| `CLR <pin>`          | 配置为输出并置低                        |
+| `WRITE <pin> <0\|1>` | 输出低 / 高                             |
+| `READ <pin>`         | 读取电平，返回 `0` 或 `1`               |
+| `PULL <pin> <m>`     | 输入上下拉：m 0=无，1=上拉，2=下拉      |
+| `MON <pin> <e>`      | 电平监控：e 0=关，1=上升沿，2=下降沿，3=双边沿 |
+
+命令执行成功返回 `OK\r\n`，无效命令或参数返回 `ERR\r\n`。
+开启 `MON` 后，每次电平变化都会以 `EVT <pin> <level> <ms>\r\n` 的格式主动上报，
+其中 `<ms>` 为自开机以来的毫秒数。
+
+使用示例（pyserial）：
+
+```python
+import serial
+s = serial.Serial('/dev/ttyACM6', 115200, timeout=1)
+def cmd(x):
+    s.write((x + '\n').encode())
+    return s.readline().decode().strip()
+print(cmd('SET 18'))        # -> OK
+print(cmd('READ 18'))       # -> 1
+print(cmd('PULL 19 1'))     # -> OK，GPIO19 上拉
+print(cmd('MON 19 3'))      # -> OK，随后可读到 EVT 事件行
+```
+
+也可使用仓库自带的 `gpio_ctl.py`：
+
+```bash
+python3 gpio_ctl.py --find                         # 查找命令口
+python3 gpio_ctl.py /dev/ttyACM6 SET 18            # GPIO18 置高
+python3 gpio_ctl.py /dev/ttyACM6 READ 18           # 读取 GPIO18
+python3 gpio_ctl.py /dev/ttyACM6 MON 19 3 --watch  # 监控 GPIO19 双边沿
+```
+
+udev 规则（推荐）
+----------------
+内核按枚举顺序分配 `/dev/ttyACM*`，重枚举后**编号和通道对应关系都可能变化**
+（这次的 `ttyACM3` 下次可能是命令口）。`90-PicoUART6.rules` 按 VID/PID + USB
+接口号生成固定别名，装上后上层不必关心 ttyACM 号：
+
+| 别名 | 对应 | 用途 |
+|:---|:---|:---|
+| `/dev/pico_uart0` ~ `/dev/pico_uart5` | 6 路 UART | 串口透传 |
+| `/dev/pico_gpio` | 第 7 个 CDC | GPIO 命令口 |
+
+### 安装（在 ARM 主板上执行）
+
+1. 把规则文件复制到 udev 目录：
+   ```bash
+   sudo cp 90-PicoUART6.rules /etc/udev/rules.d/
+   ```
+
+2. 重载规则并触发（这样不必等重新插拔）：
+   ```bash
+   sudo udevadm control --reload-rules && sudo udevadm trigger
+   ```
+
+3. 重新插拔设备后验证：
+   ```bash
+   ls -l /dev/pico_*
+   ```
+   应看到 7 个符号链接，分别指向 `ttyACM0`~`ttyACM6`。
+
+### 排查：某个链接没出现
+
+先查该口实际的接口号：
+
+```bash
+udevadm info -q property -n /dev/ttyACM6 | grep ID_USB_INTERFACE_NUM
+```
+
+少数内核把 tty 挂在数据接口（奇数号）。若实测值与规则中写的（命令口 `12`，
+UART 为 `00`/`02`/…/`10`）不符，把规则文件中对应那行的数字改成实测值，再重跑第 2 步。
+
+### 关于权限
+
+规则中的 `MODE="0666"` 让普通用户可直接读写串口。若将来移除规则，需把运行
+上位机的用户加入 `dialout` 组：
+
+```bash
+sudo usermod -aG dialout $USER   # 重新登录后生效
+```
+
+命令口还有一层保险：`gpio_ctl.py --find` 和门磁监控脚本 `door_monitor.js` 都能
+按 VID/PID + PING 自动探测命令口，即使规则未安装、别名未生成也能找到。别名主要为
+6 路 UART 提供固定映射。
+
+历史与上游关联
+--------------
+本仓库在 GitHub 上是 [8086net/pico-sexa-uart-bridge](https://github.com/8086net/pico-sexa-uart-bridge)
+的 fork，保留 fork 关系以便追溯。仓库层面的派生链为：
+
+- [harrywalsh/pico-hw_and_pio-uart-gridge](https://github.com/harrywalsh/pico-hw_and_pio-uart-gridge)
+  — 硬件 UART + PIO UART 的原始实现，MIT；
+- [JoeSc/pico-sexa-uart-bridge](https://github.com/JoeSc/pico-sexa-uart-bridge)
+  — 加入活动 LED 与额外的 PIO UART，MIT；
+- [8086net/pico-sexa-uart-bridge](https://github.com/8086net/pico-sexa-uart-bridge)
+  — 8086 Consultancy 维护的 PicoUART6 硬件版本（VID 3171 / PID 0060），MIT；
+- **本仓库** — 在其基础上按新引脚配置重排、移除全部 LED 与 I2C，新增 GPIO 命令口、
+  双核看门狗、复位上报及门磁监控上位机。
+
+代码层面还借鉴/合并了另外两条独立源流（非 GitHub fork 关系）：
+
+- [Noltari/pico-uart-bridge](https://github.com/Noltari/pico-uart-bridge)
+  — 早期的 Pico UART-USB bridge，MIT（本仓库 `LICENSE.md` 保留其版权声明）；
+- [Nicolai-Electronics/rp2040-i2c-interface](https://github.com/Nicolai-Electronics/rp2040-i2c-interface)
+  — i2c-tiny-usb 支持，MIT（本版本已移除该功能）。
+
+本固件保留 VID `3171` / PID `0060`，以兼容 PicoUART6 硬件及配套 udev 规则。
+所有上游均为 MIT 许可证，本仓库沿用 MIT 并保留各原作者版权声明。
+
+免责声明
+--------
+本软件按 MIT 许可证提供，不作任何担保，不应在对生命安全、资金或他人造成风险、
+不便的场合使用。

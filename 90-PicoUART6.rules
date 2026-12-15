@@ -1,1 +1,27 @@
-ACTION=="add", ATTRS{idVendor}=="3171", ATTRS{idProduct}=="0060", RUN+="/sbin/modprobe i2c-tiny-usb" RUN+="/bin/sh -c 'echo 3171 0060 FF > /sys/bus/usb/drivers/i2c-tiny-usb/new_id'"
+# PicoUART6 (VID 3171 / PID 0060) - 7x CDC ACM
+# 内核仍会按枚举顺序分配 /dev/ttyACM*，重枚举后编号可能变化；udev 不改编号，
+# 而是提供稳定的符号链接别名。上层只需用下面的固定名字，不必关心 ttyACM 号。
+#
+# 7 个 CDC 的通信接口号依次为 0,2,4,6,8,10,12（数据接口为 1,3,5,7,9,11,13）。
+# 用 ENV{ID_USB_INTERFACE_NUM} 区分各口（不要用 ATTRS{bInterfaceNumber}，它与
+# idVendor 不在设备树的同一层，混用会导致规则静默失效）。
+#
+# 安装：
+#   sudo cp 90-PicoUART6.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules && sudo udevadm trigger
+#   重新插拔后：ls -l /dev/pico_*
+#
+# 若某个链接没出现，先查该口实际的接口号：
+#   udevadm info -q property -n /dev/ttyACM6 | grep ID_USB_INTERFACE_NUM
+# 少数内核把 tty 挂在数据接口（奇数），把下面对应的数字改成实测值即可。
+
+# 命令口 CDC6（GPIO 命令 + 复位通知）
+SUBSYSTEM=="tty", ATTRS{idVendor}=="3171", ATTRS{idProduct}=="0060", ENV{ID_USB_INTERFACE_NUM}=="12", MODE="0666", SYMLINK+="pico_gpio"
+
+# 6 路 UART
+SUBSYSTEM=="tty", ATTRS{idVendor}=="3171", ATTRS{idProduct}=="0060", ENV{ID_USB_INTERFACE_NUM}=="00", MODE="0666", SYMLINK+="pico_uart0"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="3171", ATTRS{idProduct}=="0060", ENV{ID_USB_INTERFACE_NUM}=="02", MODE="0666", SYMLINK+="pico_uart1"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="3171", ATTRS{idProduct}=="0060", ENV{ID_USB_INTERFACE_NUM}=="04", MODE="0666", SYMLINK+="pico_uart2"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="3171", ATTRS{idProduct}=="0060", ENV{ID_USB_INTERFACE_NUM}=="06", MODE="0666", SYMLINK+="pico_uart3"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="3171", ATTRS{idProduct}=="0060", ENV{ID_USB_INTERFACE_NUM}=="08", MODE="0666", SYMLINK+="pico_uart4"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="3171", ATTRS{idProduct}=="0060", ENV{ID_USB_INTERFACE_NUM}=="10", MODE="0666", SYMLINK+="pico_uart5"
