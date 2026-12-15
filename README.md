@@ -13,8 +13,7 @@ Raspberry Pi Pico USB 转串口桥（7 路 CDC）
 - 本版本已 **移除 I2C（i2c-tiny-usb）功能**，不再需要内核驱动和 udev new_id 规则。
 - 本版本已 **移除所有 LED**（UART 活动灯、I2C 灯、电源灯），释放出的引脚可作 GPIO 使用。
 
-配套硬件 "PicoUART6" 可在 [Lectronz](https://lectronz.com/products/picouart6)
-和 [ThePiHut](https://thepihut.com/products/picouart6) 购买。
+配套硬件 "PicoUART6" 可在 [ThePiHut](https://thepihut.com/products/picouart6) 购买。
 
 编译与烧录
 ----------
@@ -43,9 +42,9 @@ git submodule update --init --recursive
 | 4    | GPIO8   | GPIO9   | 11 / 12         | PIO sm2    |
 | 5    | GPIO10  | GPIO11  | 14 / 15         | PIO sm3    |
 
-6 路 UART 连续占用 GPIO 0~11，接线整齐。可被命令口控制的空闲 GPIO：
+6 路 UART 连续占用 GPIO 0-11，接线整齐。可被命令口控制的空闲 GPIO：
 **12、13、14、15、16、17、18、19、20、21、22、26、27、28**。
-（GPIO 23~25 在标准 Pico 上未引出；GPIO 26、27 原为 I2C 引脚，本版本移除 I2C 后已释放。）
+（GPIO 23-25 在标准 Pico 上未引出；GPIO 26、27 原为 I2C 引脚，本版本移除 I2C 后已释放。）
 UART 占用的引脚会被命令解析器拒绝，以防误改串口配置。
 
 GPIO 命令口
@@ -72,6 +71,21 @@ GPIO 命令口
 其中 `<ms>` 为自开机以来的毫秒数。
 
 使用示例（pyserial）：
+
+串口号和通道的对应关系
+python3  port_map_win.py
+
+PicoUART6 (VID 3171 / PID 0060) —— 来源: powershell
+COM     MI  CDC  Channel            Pins
+---     --  ---  -------            ----
+COM11   00  0    UART0              GPIO0/1
+COM8    02  1    UART1              GPIO2/3
+COM10   04  2    UART2              GPIO4/5
+COM13   06  3    UART3              GPIO6/7
+COM12   08  4    UART4              GPIO8/9
+COM14   0A  5    UART5              GPIO10/11
+COM9    0C  6    GPIO命令口            -
+
 
 ```python
 import serial
@@ -102,7 +116,7 @@ udev 规则（推荐）
 
 | 别名 | 对应 | 用途 |
 |:---|:---|:---|
-| `/dev/pico_uart0` ~ `/dev/pico_uart5` | 6 路 UART | 串口透传 |
+| `/dev/pico_uart0`  -  `/dev/pico_uart5` | 6 路 UART | 串口透传 |
 | `/dev/pico_gpio` | 第 7 个 CDC | GPIO 命令口 |
 
 ### 安装（在 ARM 主板上执行）
@@ -121,7 +135,7 @@ udev 规则（推荐）
    ```bash
    ls -l /dev/pico_*
    ```
-   应看到 7 个符号链接，分别指向 `ttyACM0`~`ttyACM6`。
+   应看到 7 个符号链接，分别指向 `ttyACM0` - `ttyACM6`。
 
 ### 排查：某个链接没出现
 
