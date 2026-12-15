@@ -108,7 +108,7 @@ python3 gpio_ctl.py /dev/ttyACM6 READ 18           # 读取 GPIO18
 python3 gpio_ctl.py /dev/ttyACM6 MON 19 3 --watch  # 监控 GPIO19 双边沿
 ```
 
-udev 规则（推荐）
+udev 规则（推荐、非必须）
 ----------------
 内核按枚举顺序分配 `/dev/ttyACM*`，重枚举后**编号和通道对应关系都可能变化**
 （这次的 `ttyACM3` 下次可能是命令口）。`90-PicoUART6.rules` 按 VID/PID + USB
