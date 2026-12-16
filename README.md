@@ -70,22 +70,30 @@ GPIO 命令口
 开启 `MON` 后，每次电平变化都会以 `EVT <pin> <level> <ms>\r\n` 的格式主动上报，
 其中 `<ms>` 为自开机以来的毫秒数。
 
-
 串口号和通道的对应关系
------------
-python3  port_map_win.py
+----------------------
+Windows 下 COM 号由系统分配，与固件接口号无固定对应；`MI_xx` 才是固件写死的 USB
+接口号（`MI_xx` 的十六进制值 ÷ 2 = CDC 序号）。在 Windows 上运行 `port_map_win.py`
+可查到当前 COM 号与通道的真实对应（VID 3171 / PID 0060）：
 
-PicoUART6 (VID 3171 / PID 0060) —— 来源: powershell
-COM     MI  CDC  Channel            Pins
----     --  ---  -------            ----
-COM11   00  0    UART0              GPIO0/1
-COM8    02  1    UART1              GPIO2/3
-COM10   04  2    UART2              GPIO4/5
-COM13   06  3    UART3              GPIO6/7
-COM12   08  4    UART4              GPIO8/9
-COM14   0A  5    UART5              GPIO10/11
-COM9    0C  6    GPIO命令口            -
+```bash
+python3 port_map_win.py
+```
 
+输出示例（来源：PowerShell）：
+
+| COM   | MI  | CDC | Channel   | Pins      |
+|:-----:|:---:|:---:|:----------|:----------|
+| COM11 | 00  | 0   | UART0     | GPIO0/1   |
+| COM8  | 02  | 1   | UART1     | GPIO2/3   |
+| COM10 | 04  | 2   | UART2     | GPIO4/5   |
+| COM13 | 06  | 3   | UART3     | GPIO6/7   |
+| COM12 | 08  | 4   | UART4     | GPIO8/9   |
+| COM14 | 0A  | 5   | UART5     | GPIO10/11 |
+| COM9  | 0C  | 6   | GPIO命令口 | -         |
+
+COM 号在不同 PC 上可能不同，程序应按此表动态解析，不要硬编码。
+`python3 port_map_win.py --json` 可输出结构化结果供上位机读取。
 
 使用示例（pyserial）：
 
