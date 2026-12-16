@@ -76,15 +76,14 @@ GPIO 命令口
 python3  port_map_win.py
 
 PicoUART6 (VID 3171 / PID 0060) —— 来源: powershell
-COM     MI  CDC  Channel            Pins
----     --  ---  -------            ----
-COM11   00  0    UART0              GPIO0/1
-COM8    02  1    UART1              GPIO2/3
-COM10   04  2    UART2              GPIO4/5
-COM13   06  3    UART3              GPIO6/7
-COM12   08  4    UART4              GPIO8/9
-COM14   0A  5    UART5              GPIO10/11
-COM9    0C  6    GPIO命令口            -
+| COM     | MI  | CDC  | Channel            | Pins
+| COM11   | 00  | 0    | UART0              | GPIO0/1
+| COM8    | 02  | 1    | UART1              | GPIO2/3
+| COM10   | 04  | 2    | UART2              | GPIO4/5
+| COM13   | 06  | 3    | UART3              | GPIO6/7
+| COM12   | 08  | 4    | UART4              | GPIO8/9
+| COM14   | 0A  | 5    | UART5              | GPIO10/11
+| COM9    | 0C  | 6    | GPIO命令口         |   -
 
 
 ```python
